@@ -12,6 +12,7 @@ import {
   type JoinMode,
   type MapKind,
 } from '@caranguejada/shared';
+import { loadFeatures, OFFLINE, type Features } from './features';
 import { Sfx } from './game/audio';
 import { Music } from './game/music';
 import { GameScene } from './game/GameScene';
@@ -51,6 +52,18 @@ const sfx = new Sfx();
 const music = new Music();
 let conn: GameConnection | null = null;
 
+// Multijogador só se o servidor disser que está ligado (ONLINE_ENABLED=true). Até a resposta
+// chegar, e se ela não chegar, vale o solo: os botões de sala ficam escondidos (CSS).
+let features: Features = OFFLINE;
+const featuresReady = loadFeatures().then((f) => {
+  features = f;
+  document.body.classList.toggle('online', f.online);
+  // Link de convite (?sala=XXXX) só faz sentido com salas ligadas.
+  const fromUrl = new URLSearchParams(location.search).get('sala');
+  if (f.online && fromUrl) ui.codeInput.value = normalizeRoomCode(fromUrl);
+  else if (fromUrl) history.replaceState(null, '', location.pathname);
+});
+
 // localStorage pode falhar (aba anônima, bloqueio de cookies): nunca é crítico.
 const storage = {
   get(key: string): string | null {
@@ -72,6 +85,8 @@ const storage = {
 // ---------------------------------------------------------------- conexão
 
 function connect(mode: JoinMode, code = randomRoomCode()): void {
+  // Defesa extra: sem multijogador, nada além do solo abre conexão (o /ws também recusa).
+  if (mode !== 'solo' && !features.online) return;
   sfx.unlock();
   // Ainda dentro do clique: o navegador (o iPhone, principalmente) só libera o áudio aqui.
   const out = sfx.output();
@@ -220,9 +235,6 @@ ui.lobbyRounds.addEventListener('click', (e) => {
   storage.set('caranguejada:rounds', String(value));
   renderRoundsPicker(ui.menuRounds, menuRounds);
 });
-const fromUrl = new URLSearchParams(location.search).get('sala');
-if (fromUrl) ui.codeInput.value = normalizeRoomCode(fromUrl);
-
 ui.btnSolo.addEventListener('click', () => {
   // A partida solo começa já: prende o mouse neste clique (fora de um clique o navegador nega).
   input.lockPointer();
@@ -429,6 +441,9 @@ async function boot(): Promise<void> {
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).catch(() => undefined);
+
+  // Pedido já saiu lá em cima, junto com o resto: aqui só garante que chegou (ou desistiu).
+  await featuresReady;
 
   splashStep(55, 'montando a ilha…');
   new Phaser.Game({

@@ -45,6 +45,11 @@ body {
   display: none !important;
 }
 
+/* Multijogador desligado (padrão): some tudo que é de sala. O main.ts liga com body.online. */
+body:not(.online) .online-only {
+  display: none !important;
+}
+
 /* ---------------------------------------------------------------- telas */
 
 .screen {

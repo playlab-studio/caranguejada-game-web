@@ -173,20 +173,22 @@ k6 run -e ROOMS=700 -e WS_URL=ws://localhost:3000/ws loadtest/rooms-peak.js
 
 ### Configuração (variáveis de ambiente)
 
-| Variável            | Padrão    | Descrição                                                                 |
-| ------------------- | --------- | ------------------------------------------------------------------------- |
-| `PORT`              | `3000`    | Porta HTTP/WebSocket                                                      |
-| `HOST`              | `0.0.0.0` | Endereço onde o servidor escuta                                           |
-| `LOG_LEVEL`         | `info`    | `debug`, `info`, `warn`, `error` (logs em JSON, uma linha cada)           |
-| `STATIC_DIR`        | `public`  | Onde está o build do cliente                                              |
-| `MAX_ROOMS`         | `500`     | Limite de salas por processo                                              |
-| `ALLOWED_ORIGINS`   | (vazio)   | Origens aceitas no WebSocket, separadas por vírgula. Vazio = qualquer uma |
-| `SHUTDOWN_GRACE_MS` | `5000`    | Tempo de drenagem no SIGTERM                                              |
+| Variável            | Padrão    | Descrição                                                                                        |
+| ------------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `PORT`              | `3000`    | Porta HTTP/WebSocket                                                                             |
+| `HOST`              | `0.0.0.0` | Endereço onde o servidor escuta                                                                  |
+| `LOG_LEVEL`         | `info`    | `debug`, `info`, `warn`, `error` (logs em JSON, uma linha cada)                                  |
+| `STATIC_DIR`        | `public`  | Onde está o build do cliente                                                                     |
+| `MAX_ROOMS`         | `500`     | Limite de salas por processo                                                                     |
+| `ALLOWED_ORIGINS`   | (vazio)   | Origens aceitas no WebSocket, separadas por vírgula. Vazio = qualquer uma                        |
+| `SHUTDOWN_GRACE_MS` | `5000`    | Tempo de drenagem no SIGTERM                                                                     |
+| `ONLINE_ENABLED`    | `false`   | `true` liga o multijogador: botões "Criar sala"/"Entrar" e o `/ws`. Desligado = só solo com bots |
 
 ### Endpoints operacionais
 
 - `GET /healthz`: liveness.
 - `GET /readyz`: readiness. Retorna 503 durante o shutdown, para o pod sair do Service antes de derrubar conexões.
+- `GET /api/config`: o que está ligado neste deploy (`{"online": false}`). O cliente lê na abertura; sem resposta, fica no solo.
 - `GET /metrics`: Prometheus (salas, jogadores, partidas ativas, duração de tick, conexões, mensagens inválidas, rate limit).
 
 ## Segurança

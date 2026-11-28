@@ -8,6 +8,8 @@ services:
       - '3000:3000'
     environment:
       LOG_LEVEL: info
+      # Multijogador (salas). Padrão false: só o modo solo com bots.
+      ONLINE_ENABLED: 'false'
       MAX_ROOMS: '500'
       # Em produção, restrinja: ALLOWED_ORIGINS: https://seu-dominio.com
       ALLOWED_ORIGINS: ''

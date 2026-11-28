@@ -44,6 +44,15 @@ const server = createServer((req, res) => {
     res.end(shuttingDown ? 'draining' : 'ready');
     return;
   }
+  if (url === '/api/config') {
+    // O cliente pergunta na abertura o que está ligado: a mesma imagem serve os dois modos.
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify({ online: config.onlineEnabled }));
+    return;
+  }
   if (url === '/metrics') {
     res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4' });
     res.end(metrics.render(rooms.stats()));
@@ -67,7 +76,10 @@ function rejectUpgrade(socket: Duplex, status: number, reason: string): void {
 
 server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
-  if (url.pathname !== '/ws') return rejectUpgrade(socket, 404, 'Not Found');
+  // Sem multijogador o /ws nem existe: nada de sala aberta pra quem chamar direto.
+  if (url.pathname !== '/ws' || !config.onlineEnabled) {
+    return rejectUpgrade(socket, 404, 'Not Found');
+  }
   if (shuttingDown) return rejectUpgrade(socket, 503, 'Service Unavailable');
 
   const origin = req.headers.origin ?? '';
@@ -208,7 +220,11 @@ server.on('error', (err) => {
 });
 
 server.listen(config.port, config.host, () => {
-  log.info('server_started', { port: config.port, staticDir: config.staticDir });
+  log.info('server_started', {
+    port: config.port,
+    staticDir: config.staticDir,
+    online: config.onlineEnabled,
+  });
 });
 
 function shutdown(signal: string): void {

@@ -11,6 +11,17 @@ export interface Config {
   allowedOrigins: string[];
   /** Tempo para esvaziar conexões no SIGTERM antes de encerrar. */
   shutdownGraceMs: number;
+  /**
+   * Multijogador (salas via WebSocket). Desligado por padrão: o jogo fica só no modo solo
+   * com bots, que roda inteiro no navegador. Com `true`, aparecem "Criar sala"/"Entrar"
+   * e o endpoint /ws passa a aceitar conexões.
+   */
+  onlineEnabled: boolean;
+}
+
+/** Só liga com um "sim" explícito: qualquer outro valor (ou ausência) mantém desligado. */
+function bool(value: string | undefined): boolean {
+  return ['true', '1', 'yes', 'on'].includes((value ?? '').trim().toLowerCase());
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -31,5 +42,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((s) => s.trim())
       .filter(Boolean),
     shutdownGraceMs: int(env.SHUTDOWN_GRACE_MS, 5000),
+    onlineEnabled: bool(env.ONLINE_ENABLED),
   };
 }

@@ -6,6 +6,8 @@ export default defineConfig({
     proxy: {
       // Em dev o Vite serve o cliente e repassa o WebSocket para o servidor do jogo.
       '/ws': { target: 'ws://localhost:3000', ws: true },
+      // O que está ligado (ONLINE_ENABLED) quem diz é o servidor.
+      '/api': { target: 'http://localhost:3000' },
     },
   },
   build: {
